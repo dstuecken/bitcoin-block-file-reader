@@ -1,0 +1,18 @@
+# Bitcoin Block Parser Configuration File Example
+# Copy this file to bitcoin-parser.conf and adjust the settings
+
+# Bitcoin data directory path
+# This should point to your Bitcoin Core data directory
+# Default locations:
+#   Linux:   ~/.bitcoin/
+#   macOS:   ~/Library/Application Support/Bitcoin/
+#   Windows: %APPDATA%\Bitcoin\
+
+# Uncomment and adjust the appropriate line for your system:
+
+# datadir=/home/user/.bitcoin
+# datadir=/Users/username/Library/Application Support/Bitcoin
+# datadir=C:\Users\username\AppData\Roaming\Bitcoin
+
+# Or use a custom location:
+# datadir=/path/to/your/bitcoin/data

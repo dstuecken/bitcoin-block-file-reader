@@ -1,0 +1,6 @@
+#ifndef BITCOIN_COMPAT_ASSUMPTIONS_H
+#define BITCOIN_COMPAT_ASSUMPTIONS_H
+
+// No assumptions needed for now
+
+#endif // BITCOIN_COMPAT_ASSUMPTIONS_H

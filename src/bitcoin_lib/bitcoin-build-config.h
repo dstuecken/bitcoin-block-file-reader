@@ -1,0 +1,6 @@
+#ifndef BITCOIN_BUILD_CONFIG_H
+#define BITCOIN_BUILD_CONFIG_H
+
+// Empty config
+
+#endif // BITCOIN_BUILD_CONFIG_H

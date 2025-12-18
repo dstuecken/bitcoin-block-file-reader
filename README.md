@@ -1,4 +1,4 @@
-# Bitcoin Index Parser
+# Bitcoin Block File Reader
 
 A C++ command-line tool for parsing and analyzing Bitcoin blockchain data from raw block files. This tool is compatible with Bitcoin Core and can be used to extract block information and output it in JSON format.
 
@@ -50,8 +50,8 @@ sudo dnf install cmake gcc-c++ leveldb-devel snappy-devel
 1. **Clone or navigate to the project directory:**
 
 ```bash
-git clone <repository-url>
-cd bitcoin-index-parser
+git clone git@github.com:dstuecken/bitcoin-block-file-reader.git
+cd bitcoin-block-file-reader
 ```
 
 2. **Create and enter the build directory:**

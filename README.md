@@ -244,19 +244,6 @@ Solution: Install LevelDB using your system's package manager.
 - Check that the block index database exists at `<data-dir>/blocks/index/`
 - Verify you have read permissions for the Bitcoin data directory
 
-**"Block not found in index":**
-
-- The block may not exist in the blockchain
-- Verify the block hash is correct
-- Ensure your Bitcoin node has synced the block
-
-### Performance Notes
-
-- Initial block index building can take time for large blockchains
-- Subsequent queries are fast once the index is loaded
-- **Lazy Loading**: The tool now uses lazy initialization, meaning it only opens the databases required for the specific command. For example, `getrawtransaction` will not open the large block index database, significantly improving startup time.
-- The tool caches block index data for efficient repeated queries
-
 ## Technical Details
 
 ### Bitcoin Core Compatibility

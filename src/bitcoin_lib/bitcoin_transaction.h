@@ -36,7 +36,8 @@ public:
 class CScript : public prevector<28, uint8_t> {
 public:
   CScript() {}
-  CScript(const_iterator pbegin, const_iterator pend)
+  CScript(prevector<28, uint8_t>::const_iterator pbegin,
+          prevector<28, uint8_t>::const_iterator pend)
       : prevector<28, uint8_t>(pbegin, pend) {}
   CScript(const unsigned char *pbegin, const unsigned char *pend)
       : prevector<28, uint8_t>(pbegin, pend) {}

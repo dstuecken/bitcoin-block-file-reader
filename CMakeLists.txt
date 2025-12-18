@@ -1,8 +1,9 @@
 cmake_minimum_required(VERSION 3.20)
 project(BitcoinIndexParser VERSION 1.0.0 LANGUAGES CXX)
 
-set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -fno-rtti")
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
 # FetchContent for external dependencies
@@ -64,6 +65,7 @@ add_executable(${PROJECT_NAME}
     src/bitcoin_lib/block_parser.cpp
     src/bitcoin_lib/difficulty.cpp
     src/bitcoin_lib/flatfile.cpp
+    src/bitcoin_lib/cached_env.cpp
     src/bitcoin_lib/index_manager.cpp
     src/bitcoin_lib/leveldb_config.cpp
     src/bitcoin_lib/sha256.cpp

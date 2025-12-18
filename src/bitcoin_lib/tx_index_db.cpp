@@ -13,7 +13,7 @@ void TxIndexDB::close() {
   }
 }
 
-bool TxIndexDB::open(const std::string &dataDir) {
+bool TxIndexDB::open(const std::string &dataDir, leveldb::Env *env) {
   std::string dbPath = dataDir + "/indexes/txindex";
   LogPrintf("Opening LevelDB txindex at: %s\n", dbPath);
 
@@ -23,7 +23,7 @@ bool TxIndexDB::open(const std::string &dataDir) {
   }
 
   // Use shared Bitcoin Core-compatible configuration (2 MiB cache for txindex)
-  leveldb::Options options = LevelDBConfig::getReadOnlyOptions(2 << 20);
+  leveldb::Options options = LevelDBConfig::getReadOnlyOptions(2 << 20, env);
 
   leveldb::DB *rawDb;
   auto start = std::chrono::high_resolution_clock::now();

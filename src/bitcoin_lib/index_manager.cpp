@@ -15,8 +15,15 @@ bool IndexManager::initialize(const std::string &dataDir) {
   }
 
   dataDir_ = dataDir;
+
+  // Initialize persistent metadata cache
+  // We use a local file "bitcoin-parser-cache.json" in the current directory
+  std::string cachePath = "bitcoin-parser-cache.json";
+  cachedEnv_ = std::make_unique<CachedEnv>(leveldb::Env::Default(), cachePath);
+
   initialized_ = true;
-  LogPrintf("IndexManager initialized (lazy loading enabled)\n");
+  LogPrintf("IndexManager initialized (lazy loading enabled, persistent cache "
+            "active)\n");
   return true;
 }
 
@@ -28,7 +35,7 @@ BlockIndexDB &IndexManager::getBlockIndexDB() {
   if (!blockIndexDB_.isOpen()) {
     auto start = std::chrono::high_resolution_clock::now();
     LogPrintf("Lazy loading BlockIndexDB...\n");
-    if (!blockIndexDB_.open(dataDir_)) {
+    if (!blockIndexDB_.open(dataDir_, cachedEnv_.get())) {
       throw std::runtime_error("Failed to open block index database. "
                                "Note: Bitcoin Core must be stopped "
                                "(bitcoin-cli stop) before using this tool.");
@@ -50,7 +57,7 @@ TxIndexDB &IndexManager::getTxIndexDB() {
   if (!txIndexDB_.isOpen()) {
     auto start = std::chrono::high_resolution_clock::now();
     LogPrintf("Lazy loading TxIndexDB...\n");
-    if (!txIndexDB_.open(dataDir_)) {
+    if (!txIndexDB_.open(dataDir_, cachedEnv_.get())) {
       throw std::runtime_error("Failed to open transaction index database");
     }
     auto end = std::chrono::high_resolution_clock::now();

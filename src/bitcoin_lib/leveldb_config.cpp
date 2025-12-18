@@ -28,11 +28,17 @@ void LevelDBConfig::setMaxOpenFiles(leveldb::Options *options) {
             options->max_open_files, default_open_files);
 }
 
-leveldb::Options LevelDBConfig::getReadOnlyOptions(size_t cache_size) {
+leveldb::Options LevelDBConfig::getReadOnlyOptions(size_t cache_size,
+                                                   leveldb::Env *env) {
   // Based on Bitcoin Core's GetOptions() in dbwrapper.cpp
   // Adapted for STRICT read-only access to prevent any file modifications
 
   leveldb::Options options;
+
+  // Use custom environment if provided
+  if (env) {
+    options.env = env;
+  }
 
   // Cache configuration (Bitcoin Core uses cache_size / 2)
   options.block_cache = leveldb::NewLRUCache(cache_size / 2);
@@ -49,7 +55,7 @@ leveldb::Options LevelDBConfig::getReadOnlyOptions(size_t cache_size) {
   options.compression = leveldb::kSnappyCompression;
 
   // Enable paranoid checks for data integrity
-  // Bitcoin Core enables this for leveldb >= 1.16
+  // Bitcoin Core enables this for leveldb >= 1.16it commi
   // DISABLED for performance in this parser tool
   options.paranoid_checks = false;
 

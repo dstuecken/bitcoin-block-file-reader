@@ -18,7 +18,7 @@ void BlockIndexDB::close() {
   }
 }
 
-bool BlockIndexDB::open(const std::string &dataDir) {
+bool BlockIndexDB::open(const std::string &dataDir, leveldb::Env *env) {
   std::string dbPath = dataDir + "/blocks/index";
 
   LogPrintf("Opening LevelDB database at: %s\n", dbPath);
@@ -28,8 +28,9 @@ bool BlockIndexDB::open(const std::string &dataDir) {
     return false;
   }
 
-  // Use shared Bitcoin Core-compatible configuration (8 MiB cache for block index)
-  leveldb::Options options = LevelDBConfig::getReadOnlyOptions(8 << 20);
+  // Use shared Bitcoin Core-compatible configuration (8 MiB cache for block
+  // index)
+  leveldb::Options options = LevelDBConfig::getReadOnlyOptions(8 << 20, env);
 
   leveldb::DB *rawDb;
   leveldb::Status status = leveldb::DB::Open(options, dbPath, &rawDb);

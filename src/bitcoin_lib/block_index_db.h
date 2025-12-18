@@ -13,7 +13,7 @@ public:
   ~BlockIndexDB();
 
   // Open Bitcoin Core's block index database (READ-ONLY)
-  bool open(const std::string &dataDir);
+  bool open(const std::string &dataDir, leveldb::Env *env = nullptr);
 
   // Check if database is open
   bool isOpen() const { return db != nullptr; }

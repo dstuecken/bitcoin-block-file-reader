@@ -5,110 +5,130 @@
 #ifndef BITCOIN_SPAN_H
 #define BITCOIN_SPAN_H
 
+#include <array>
 #include <cassert>
 #include <cstddef>
-#include <span>
 #include <type_traits>
-#include <utility>
+#include <vector>
 
-/** A span is an object that can refer to a contiguous sequence of objects.
+/** A Span is an object that can refer to a contiguous sequence of objects.
  *
- * Things to be aware of when writing code that deals with spans:
- *
- * - Similar to references themselves, spans are subject to reference lifetime
- *   issues. The user is responsible for making sure the objects pointed to by
- *   a span live as long as the span is used. For example:
- *
- *       std::vector<int> vec{1,2,3,4};
- *       std::span<int> sp(vec);
- *       vec.push_back(5);
- *       printf("%i\n", sp.front()); // UB!
- *
- *   may exhibit undefined behavior, as increasing the size of a vector may
- *   invalidate references.
- *
- * - One particular pitfall is that spans can be constructed from temporaries,
- *   but this is unsafe when the span is stored in a variable, outliving the
- *   temporary. For example, this will compile, but exhibits undefined behavior:
- *
- *       std::span<const int> sp(std::vector<int>{1, 2, 3});
- *       printf("%i\n", sp.front()); // UB!
- *
- *   The lifetime of the vector ends when the statement it is created in ends.
- *   Thus the span is left with a dangling reference, and using it is undefined.
- *
- * - Due to spans automatic creation from range-like objects (arrays, and data
- *   types that expose a data() and size() member function), functions that
- *   accept a span as input parameter can be called with any compatible
- *   range-like object. For example, this works:
- *
- *       void Foo(std::span<const int> arg);
- *
- *       Foo(std::vector<int>{1, 2, 3}); // Works
- *
- *   This is very useful in cases where a function truly does not care about the
- *   container, and only about having exactly a range of elements. However it
- *   may also be surprising to see automatic conversions in this case.
- *
- *   When a function accepts a span with a mutable element type, it will not
- *   accept temporaries; only variables or other references. For example:
- *
- *       void FooMut(std::span<int> arg);
- *
- *       FooMut(std::vector<int>{1, 2, 3}); // Does not compile
- *       std::vector<int> baz{1, 2, 3};
- *       FooMut(baz); // Works
- *
- *   This is similar to how functions that take (non-const) lvalue references
- *   as input cannot accept temporaries. This does not work either:
- *
- *       void FooVec(std::vector<int>& arg);
- *       FooVec(std::vector<int>{1, 2, 3}); // Does not compile
- *
- *   The idea is that if a function accepts a mutable reference, a meaningful
- *   result will be present in that variable after the call. Passing a temporary
- *   is useless in that context.
+ * This is a minimal C++17 implementation of std::span (C++20).
  */
+template <typename T> class Span {
+  T *m_data;
+  std::size_t m_size;
+
+public:
+  constexpr Span() noexcept : m_data(nullptr), m_size(0) {}
+  constexpr Span(T *data, std::size_t size) noexcept
+      : m_data(data), m_size(size) {}
+  constexpr Span(T *begin, T *end) noexcept
+      : m_data(begin), m_size(end - begin) {}
+
+  // Implicit conversion from vector
+  template <typename V>
+  constexpr Span(std::vector<V> &v) noexcept
+      : m_data(v.data()), m_size(v.size()) {}
+
+  template <typename V>
+  constexpr Span(const std::vector<V> &v) noexcept
+      : m_data(v.data()), m_size(v.size()) {}
+
+  // Implicit conversion from array
+  template <typename V, std::size_t N>
+  constexpr Span(std::array<V, N> &v) noexcept : m_data(v.data()), m_size(N) {}
+
+  template <typename V, std::size_t N>
+  constexpr Span(const std::array<V, N> &v) noexcept
+      : m_data(v.data()), m_size(N) {}
+
+  // Implicit conversion from C array
+  template <typename V, std::size_t N>
+  constexpr Span(V (&v)[N]) noexcept : m_data(v), m_size(N) {}
+
+  constexpr T *data() const noexcept { return m_data; }
+  constexpr T *begin() const noexcept { return m_data; }
+  constexpr T *end() const noexcept { return m_data + m_size; }
+  constexpr std::size_t size() const noexcept { return m_size; }
+  constexpr bool empty() const noexcept { return m_size == 0; }
+
+  constexpr T &operator[](std::size_t index) const noexcept {
+    assert(index < m_size);
+    return m_data[index];
+  }
+
+  constexpr T &front() const noexcept {
+    assert(m_size > 0);
+    return m_data[0];
+  }
+
+  constexpr T &back() const noexcept {
+    assert(m_size > 0);
+    return m_data[m_size - 1];
+  }
+
+  constexpr Span<T> first(std::size_t count) const noexcept {
+    assert(count <= m_size);
+    return {m_data, count};
+  }
+
+  constexpr Span<T> last(std::size_t count) const noexcept {
+    assert(count <= m_size);
+    return {m_data + m_size - count, count};
+  }
+
+  constexpr Span<T> subspan(std::size_t offset,
+                            std::size_t count = -1) const noexcept {
+    assert(offset <= m_size);
+    if (count == std::size_t(-1))
+      return {m_data + offset, m_size - offset};
+    assert(offset + count <= m_size);
+    return {m_data + offset, count};
+  }
+};
 
 /** Pop the last element off a span, and return a reference to that element. */
-template <typename T>
-T& SpanPopBack(std::span<T>& span)
-{
-    size_t size = span.size();
-    T& back = span.back();
-    span = span.first(size - 1);
-    return back;
+template <typename T> T &SpanPopBack(Span<T> &span) {
+  size_t size = span.size();
+  T &back = span.back();
+  span = span.first(size - 1);
+  return back;
+}
+
+// Helper functions to safely cast basic byte pointers to unsigned char
+// pointers.
+inline unsigned char *UCharCast(char *c) {
+  return reinterpret_cast<unsigned char *>(c);
+}
+inline unsigned char *UCharCast(unsigned char *c) { return c; }
+inline unsigned char *UCharCast(signed char *c) {
+  return reinterpret_cast<unsigned char *>(c);
+}
+inline const unsigned char *UCharCast(const char *c) {
+  return reinterpret_cast<const unsigned char *>(c);
+}
+inline const unsigned char *UCharCast(const unsigned char *c) { return c; }
+inline const unsigned char *UCharCast(const signed char *c) {
+  return reinterpret_cast<const unsigned char *>(c);
+}
+
+/** Like the std::span constructor, but for (const) unsigned char member types
+ * only. Only works for (un)signed char containers. */
+template <typename V>
+constexpr auto MakeUCharSpan(V &&v)
+    -> Span<std::remove_pointer_t<decltype(UCharCast(v.data()))>> {
+  return {UCharCast(v.data()), v.size()};
 }
 
 template <typename V>
-auto MakeByteSpan(const V& v) noexcept
-{
-    return std::as_bytes(std::span{v});
+constexpr auto MakeByteSpan(V &&v) -> Span<const unsigned char> {
+  return MakeUCharSpan(v);
 }
+
 template <typename V>
-auto MakeWritableByteSpan(V&& v) noexcept
-{
-    return std::as_writable_bytes(std::span{std::forward<V>(v)});
+constexpr auto MakeWritableByteSpan(V &&v) -> Span<unsigned char> {
+  return {UCharCast(v.data()), v.size()};
 }
-
-// Helper functions to safely cast basic byte pointers to unsigned char pointers.
-inline unsigned char* UCharCast(char* c) { return reinterpret_cast<unsigned char*>(c); }
-inline unsigned char* UCharCast(unsigned char* c) { return c; }
-inline unsigned char* UCharCast(signed char* c) { return reinterpret_cast<unsigned char*>(c); }
-inline unsigned char* UCharCast(std::byte* c) { return reinterpret_cast<unsigned char*>(c); }
-inline const unsigned char* UCharCast(const char* c) { return reinterpret_cast<const unsigned char*>(c); }
-inline const unsigned char* UCharCast(const unsigned char* c) { return c; }
-inline const unsigned char* UCharCast(const signed char* c) { return reinterpret_cast<const unsigned char*>(c); }
-inline const unsigned char* UCharCast(const std::byte* c) { return reinterpret_cast<const unsigned char*>(c); }
-// Helper concept for the basic byte types.
-template <typename B>
-concept BasicByte = requires { UCharCast(std::span<B>{}.data()); };
-
-// Helper function to safely convert a span to a span<[const] unsigned char>.
-template <typename T, size_t N> constexpr auto UCharSpanCast(std::span<T, N> s) { return std::span<std::remove_pointer_t<decltype(UCharCast(s.data()))>, N>{UCharCast(s.data()), s.size()}; }
-
-/** Like the std::span constructor, but for (const) unsigned char member types only. Only works for (un)signed char containers. */
-template <typename V> constexpr auto MakeUCharSpan(const V& v) -> decltype(UCharSpanCast(std::span{v})) { return UCharSpanCast(std::span{v}); }
-template <typename V> constexpr auto MakeWritableUCharSpan(V&& v) -> decltype(UCharSpanCast(std::span{std::forward<V>(v)})) { return UCharSpanCast(std::span{std::forward<V>(v)}); }
 
 #endif // BITCOIN_SPAN_H

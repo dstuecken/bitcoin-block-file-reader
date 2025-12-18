@@ -2,7 +2,9 @@
 #define INDEX_MANAGER_H
 
 #include "block_index_db.h"
+#include "cached_env.h"
 #include "tx_index_db.h"
+#include <memory>
 #include <string>
 
 class IndexManager {
@@ -27,6 +29,7 @@ private:
 
   BlockIndexDB blockIndexDB_;
   TxIndexDB txIndexDB_;
+  std::unique_ptr<CachedEnv> cachedEnv_;
   bool initialized_ = false;
   std::string dataDir_;
 };

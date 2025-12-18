@@ -17,11 +17,14 @@ public:
   /**
    * Get read-only options for opening Bitcoin Core databases
    * Based on Bitcoin Core's dbwrapper.cpp settings
-   * 
-   * @param cache_size Cache size in bytes (default: 8 MiB for block index, 2 MiB for txindex)
+   *
+   * @param cache_size Cache size in bytes (default: 8 MiB for block index, 2
+   * MiB for txindex)
+   * @param env Optional custom environment (e.g. for caching)
    * @return Configured leveldb::Options for read-only access
    */
-  static leveldb::Options getReadOnlyOptions(size_t cache_size = 8 << 20);
+  static leveldb::Options getReadOnlyOptions(size_t cache_size = 8 << 20,
+                                             leveldb::Env *env = nullptr);
 
   /**
    * Get read options with checksums enabled
@@ -32,7 +35,7 @@ public:
   /**
    * Verify that a database directory exists and is accessible
    * Warns if the directory appears to be writable (safety check)
-   * 
+   *
    * @param dbPath Path to the database directory
    * @return true if the directory exists and can be opened
    */
@@ -47,4 +50,3 @@ private:
 };
 
 #endif // LEVELDB_CONFIG_H
-

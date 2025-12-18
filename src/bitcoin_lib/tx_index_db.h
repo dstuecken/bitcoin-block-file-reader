@@ -12,7 +12,7 @@ public:
   ~TxIndexDB();
 
   // Open Bitcoin Core's txindex database (READ-ONLY)
-  bool open(const std::string &dataDir);
+  bool open(const std::string &dataDir, leveldb::Env *env = nullptr);
   void close();
 
   // Check if database is open

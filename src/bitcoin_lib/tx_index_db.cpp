@@ -1,6 +1,8 @@
 #include "tx_index_db.h"
 #include "leveldb_config.h"
 #include "logging.h"
+#include <chrono>
+#include <leveldb/db.h>
 
 TxIndexDB::TxIndexDB() = default;
 TxIndexDB::~TxIndexDB() { db.reset(); }
